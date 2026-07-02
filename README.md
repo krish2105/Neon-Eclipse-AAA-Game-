@@ -5,7 +5,15 @@
 ![Neon Eclipse — District Zero](docs/screenshot-placeholder.png)
 <!-- Replace docs/screenshot-placeholder.png with a real capture of the alley start. -->
 
-🎬 **Gameplay trailer:** _placeholder — drop a 30–60s screen capture link here._
+# Neon Eclipse: District Zero
+
+[![Live Demo](https://img.shields.io/badge/Play%20Now-Vercel-black?style=for-the-badge&logo=vercel)](https://neon-eclipse-aaa-game.vercel.app/)
+
+A AAA-inspired cyberpunk stealth action browser game built with React Three Fiber, Three.js, TypeScript, Vite, Zustand, and procedural Web Audio.
+
+## Live Demo
+
+Play here: https://neon-eclipse-aaa-game.vercel.app/_
 
 ---
 
