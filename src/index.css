@@ -1,0 +1,97 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05060d;
+}
+
+body {
+  font-family: 'Rajdhani', system-ui, sans-serif;
+  color: #e6f6ff;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+canvas {
+  display: block;
+  outline: none;
+}
+
+/* ------- Reusable HUD / UI utility classes ------- */
+@layer components {
+  .hud-panel {
+    @apply bg-panel backdrop-blur-md border border-cyan-400/25 rounded-lg;
+  }
+
+  .neon-btn {
+    @apply relative px-6 py-3 font-display font-semibold tracking-wide uppercase
+      text-cyan-100 border border-cyan-400/40 rounded-md bg-cyan-400/5
+      transition-all duration-150 hover:bg-cyan-400/15 hover:border-cyan-300
+      hover:shadow-neon disabled:opacity-30 disabled:cursor-not-allowed
+      disabled:hover:bg-cyan-400/5 disabled:hover:shadow-none;
+  }
+
+  .neon-btn-primary {
+    @apply text-white border-neon-pink/60 bg-neon-pink/10 hover:bg-neon-pink/20
+      hover:border-neon-pink hover:shadow-neon-pink;
+  }
+
+  .stat-bar-track {
+    @apply relative h-2.5 w-full overflow-hidden rounded-full bg-black/50 border border-white/10;
+  }
+
+  .stat-bar-fill {
+    @apply absolute inset-y-0 left-0 rounded-full transition-[width] duration-200 ease-out;
+  }
+
+  .title-glow {
+    text-shadow: 0 0 24px rgba(0, 229, 255, 0.55), 0 0 60px rgba(255, 45, 149, 0.35);
+  }
+}
+
+/* thin scrollbar for settings panels */
+.slim-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.35);
+  border-radius: 8px;
+}
+
+/* range slider styling */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #00e5ff;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+  cursor: pointer;
+}
