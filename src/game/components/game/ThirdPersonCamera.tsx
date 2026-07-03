@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { world } from '../../../systems/world'
 import { useGameStore } from '../../../systems/gameStore'
+import { useSettingsStore } from '../../../systems/settingsStore'
 import { resolveCircleAABB } from '../../../utils/collision'
 import { CAMERA } from '../../constants'
 import { damp } from '../../../utils/math'
@@ -59,8 +60,9 @@ export default function ThirdPersonCamera() {
     lookAt.current.copy(head.current).addScaledVector(dir, 6)
     camera.lookAt(lookAt.current)
 
-    // aim FOV
-    const targetFov = aiming ? CAMERA.aimFov : CAMERA.fov
+    // aim FOV (base from settings)
+    const baseFov = useSettingsStore.getState().input.fov
+    const targetFov = aiming ? baseFov - 14 : baseFov
     fov.current = damp(fov.current, targetFov, 10, dt)
     if (Math.abs(camera.fov - fov.current) > 0.01) {
       camera.fov = fov.current

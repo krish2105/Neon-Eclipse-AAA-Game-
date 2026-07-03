@@ -35,6 +35,12 @@ interface PlayerState {
   scanActive: boolean
   scanCooldown: number // 0..1 (1 = ready)
 
+  // gadget
+  gadgetName: string
+  gadgetType: string
+  gadgetCharges: number
+  gadgetReady: boolean
+
   // stealth
   detection: number // 0..1 aggregate visible-to-enemy meter
   alerted: boolean
@@ -50,7 +56,8 @@ interface PlayerState {
   syncVitals: (v: Partial<Pick<PlayerState,
     'health' | 'shield' | 'stamina' | 'ammo' | 'reserve' | 'reloading' |
     'crouching' | 'sprinting' | 'aiming' | 'scanActive' | 'scanCooldown' |
-    'detection' | 'alerted' | 'alive' | 'weaponIndex' | 'weaponsHud'>>) => void
+    'detection' | 'alerted' | 'alive' | 'weaponIndex' | 'weaponsHud' |
+    'gadgetName' | 'gadgetType' | 'gadgetCharges' | 'gadgetReady'>>) => void
   setWeapon: (index: number, weaponsHud: WeaponHud[]) => void
   setPrompt: (p: Partial<InteractionPromptState>) => void
   clearPrompt: () => void
@@ -72,6 +79,10 @@ const initial = {
   alive: true,
   scanActive: false,
   scanCooldown: 1,
+  gadgetName: 'Echo Lure',
+  gadgetType: 'lure',
+  gadgetCharges: 3,
+  gadgetReady: true,
   detection: 0,
   alerted: false,
   damagePulse: 0,

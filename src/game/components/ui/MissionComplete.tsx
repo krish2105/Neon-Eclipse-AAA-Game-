@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
-import { RotateCcw, Home, Trophy } from 'lucide-react'
+import { RotateCcw, Home, Trophy, Share2 } from 'lucide-react'
 import { useGameStore } from '../../../systems/gameStore'
 import { useMissionStore } from '../../../systems/missionStore'
 import { audio } from '../../../systems/audioManager'
 import { input } from '../../../systems/inputSystem'
 import { computeScore, formatTime, type Grade } from '../../../systems/scoringSystem'
 import { loadBestScore } from '../../../systems/saveSystem'
-import { MISSION } from '../../../data/missionData'
+import { useSettingsStore } from '../../../systems/settingsStore'
+import { difficultyById } from '../../../data/difficulty'
+import { districtById } from '../../../data/districts'
+import { shareRun } from '../../../systems/shareSystem'
 
 const GRADE_COLOR: Record<Grade, string> = {
   S: '#ffd24d',
@@ -21,11 +24,35 @@ export default function MissionComplete() {
   const stats = useMissionStore((s) => s.stats)
   const finalHealth = useMissionStore((s) => s.finalHealth)
 
-  const result = useMemo(() => computeScore(stats, finalHealth), [stats, finalHealth])
+  const mult = useSettingsStore((s) => s.difficulty)
+  const result = useMemo(
+    () => computeScore(stats, finalHealth, difficultyById(mult).scoreMultiplier),
+    [stats, finalHealth, mult],
+  )
   const best = useMemo(() => loadBestScore(), [])
+
+  const characterId = useGameStore((s) => s.selectedCharacterId)
+  const districtId = useGameStore((s) => s.activeDistrictId)
 
   const replay = () => { audio.play('uiClick'); beginLoading('start') }
   const menu = () => { audio.play('uiClick'); audio.stopAll(); input.exitLock(); toMenu() }
+  const share = () => {
+    audio.play('uiClick')
+    import('../../../data/characters').then(({ characterById }) => {
+      shareRun({
+        grade: result.grade,
+        score: result.score,
+        timeSeconds: result.timeSeconds,
+        kills: stats.enemiesDefeated,
+        detections: stats.timesDetected,
+        hacks: stats.hacksCompleted,
+        health: finalHealth,
+        character: characterById(characterId).name,
+        mission: districtById(districtId).missionName,
+        difficulty: difficultyById(mult).name,
+      })
+    })
+  }
 
   const rows = [
     ['Completion Time', formatTime(result.timeSeconds)],
@@ -60,7 +87,7 @@ export default function MissionComplete() {
         {/* details */}
         <div className="flex-1">
           <p className="font-mono text-sm tracking-[0.4em] text-neon-pink/80">MISSION COMPLETE</p>
-          <h1 className="mt-1 font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight title-glow">{MISSION.name}</h1>
+          <h1 className="mt-1 font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight title-glow">{districtById(districtId).missionName}</h1>
 
           <div className="mt-6 divide-y divide-white/10 border-y border-white/10">
             {rows.map(([label, value]) => (
@@ -80,9 +107,12 @@ export default function MissionComplete() {
             ))}
           </div>
 
-          <div className="mt-8 flex gap-4">
+          <div className="mt-8 flex flex-wrap gap-3">
             <button className="neon-btn neon-btn-primary flex items-center gap-3" onClick={replay}>
               <RotateCcw size={18} /> Replay Mission
+            </button>
+            <button className="neon-btn flex items-center gap-3" onClick={share}>
+              <Share2 size={18} /> Share Card
             </button>
             <button className="neon-btn flex items-center gap-3" onClick={menu}>
               <Home size={18} /> Main Menu

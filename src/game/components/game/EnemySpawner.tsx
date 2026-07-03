@@ -1,16 +1,19 @@
 import { useMissionStore } from '../../../systems/missionStore'
 import { PATROLS, ELITE_SPAWN } from '../../../data/levelConfig'
+import { world } from '../../../systems/world'
 import Enemy from './Enemy'
 
 // Spawns the patrol force immediately and the Elite Vanguard once the vault
 // alarm has been raised. Keyed components let the runtime registry stay in sync.
 export default function EnemySpawner() {
   const alarm = useMissionStore((s) => s.alarm)
+  const district = world.district
+  const patrols = [...PATROLS, ...district.extraPatrols]
 
   return (
     <>
-      {PATROLS.map((p) => (
-        <Enemy key={p.id} id={p.id} kind="patrol" spawn={p.spawn} waypoints={p.waypoints} />
+      {patrols.map((p) => (
+        <Enemy key={p.id} id={p.id} kind="patrol" spawn={p.spawn} waypoints={p.waypoints} primed={district.primedDetection} />
       ))}
 
       {alarm && (

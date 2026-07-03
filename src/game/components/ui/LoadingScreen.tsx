@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGameStore } from '../../../systems/gameStore'
-import { MISSION, OBJECTIVES, checkpointById } from '../../../data/missionData'
+import { OBJECTIVES, checkpointById } from '../../../data/missionData'
+import { districtById } from '../../../data/districts'
 
 const TIPS = [
   'Hold E to hack. Stay near the device — moving away pauses the slice.',
@@ -13,9 +14,12 @@ const TIPS = [
 export default function LoadingScreen() {
   const enterPlaying = useGameStore((s) => s.enterPlaying)
   const loadCheckpointId = useGameStore((s) => s.loadCheckpointId)
+  const districtId = useGameStore((s) => s.activeDistrictId)
   const [progress, setProgress] = useState(0)
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)])
 
+  const district = districtById(districtId)
+  const MISSION = { name: district.missionName, briefing: district.briefing }
   const cp = checkpointById(loadCheckpointId)
   const objective = OBJECTIVES[Math.min(cp.objectiveIndex, OBJECTIVES.length - 1)]
 

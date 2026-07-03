@@ -1,6 +1,7 @@
 import { useSettingsStore } from '../../../systems/settingsStore'
 import { audio } from '../../../systems/audioManager'
 import type { GraphicsPreset } from '../../constants'
+import { DIFFICULTIES } from '../../../data/difficulty'
 
 interface SettingsMenuProps {
   onClose: () => void
@@ -11,9 +12,11 @@ export default function SettingsMenu({ onClose, title = 'Settings' }: SettingsMe
   const graphics = useSettingsStore((s) => s.graphics)
   const audioS = useSettingsStore((s) => s.audio)
   const inputS = useSettingsStore((s) => s.input)
+  const difficulty = useSettingsStore((s) => s.difficulty)
   const setGraphics = useSettingsStore((s) => s.setGraphics)
   const setAudio = useSettingsStore((s) => s.setAudio)
   const setInput = useSettingsStore((s) => s.setInput)
+  const setDifficulty = useSettingsStore((s) => s.setDifficulty)
   const resetSettings = useSettingsStore((s) => s.resetSettings)
 
   const click = () => audio.play('uiClick')
@@ -45,12 +48,25 @@ export default function SettingsMenu({ onClose, title = 'Settings' }: SettingsMe
           onChange={(v) => { click(); setGraphics({ shadows: v as 'off' | 'low' | 'medium' }) }}
         />
         <ToggleRow label="Neon Bloom Glow" value={graphics.bloom} onChange={(v) => { click(); setGraphics({ bloom: v }) }} />
+        <ToggleRow label="Ambient Occlusion (High only)" value={graphics.ssao} onChange={(v) => { click(); setGraphics({ ssao: v }) }} />
+      </Section>
+
+      <Section label="Difficulty">
+        <OptionRow
+          label="Threat Level"
+          value={difficulty}
+          options={DIFFICULTIES.map((d) => [d.id, d.name] as [string, string])}
+          onChange={(v) => { click(); setDifficulty(v as typeof difficulty) }}
+        />
       </Section>
 
       <Section label="Controls / Camera">
+        <SliderRow label="Field of View" min={55} max={90} step={1} value={inputS.fov} suffix={`${Math.round(inputS.fov)}°`} onChange={(v) => setInput({ fov: v })} />
         <SliderRow label="Mouse Sensitivity" min={0.2} max={3} step={0.1} value={inputS.sensitivity} suffix={`${inputS.sensitivity.toFixed(1)}×`} onChange={(v) => setInput({ sensitivity: v })} />
         <ToggleRow label="Invert Y-Axis" value={inputS.invertY} onChange={(v) => { click(); setInput({ invertY: v }) }} />
         <SliderRow label="Camera Shake" min={0} max={1} step={0.05} value={inputS.cameraShake} suffix={`${Math.round(inputS.cameraShake * 100)}%`} onChange={(v) => setInput({ cameraShake: v })} />
+        <ToggleRow label="Aim Assist" value={inputS.aimAssist} onChange={(v) => { click(); setInput({ aimAssist: v }) }} />
+        <ToggleRow label="Gamepad Rumble" value={inputS.rumble} onChange={(v) => { click(); setInput({ rumble: v }) }} />
       </Section>
 
       <Section label="Audio">

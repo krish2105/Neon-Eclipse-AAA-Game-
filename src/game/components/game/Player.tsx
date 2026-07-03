@@ -16,6 +16,9 @@ import { PLAYER, CAMERA, COMBAT, SCAN, STEALTH, HACK, WORLD_BOUNDS } from '../..
 import { KEYS } from '../../controls'
 import { WEAPONS } from '../../../data/weapons'
 import type { WeaponHud } from '../../../systems/playerStore'
+import Humanoid, { createHumanoidDriver } from './Humanoid'
+import { characterById } from '../../../data/characters'
+import { GADGETS } from '../../../data/gadgets'
 
 const forwardVec = (yaw: number) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
 const rightVec = (yaw: number) => new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
@@ -46,20 +49,29 @@ export default function Player() {
   const qHeld = useRef(false)
   const rHeld = useRef(false)
   const switchHeld = useRef(false)
+  const gadgetIdx = useRef(0)
+  const gadgetCharges = useRef<number[]>(GADGETS.map((g) => g.charges))
+  const gadgetCd = useRef(0)
+  const gHeld = useRef(false)
+  const fHeld = useRef(false)
   const hudAcc = useRef(0)
   const hackTick = useRef(0)
   const muzzleFlash = useRef(0)
   const tmp = useRef(new THREE.Vector3())
+  const hackingNow = useRef(false)
+  const driver = useRef(createHumanoidDriver())
 
   useEffect(() => {
-    // seed live vitals from the (already-reset) HUD store values
+    // seed live vitals from the effective session stats (character × difficulty)
     const p = usePlayerStore.getState()
-    health.current = p.health
-    shield.current = p.shield
-    stamina.current = p.stamina
+    health.current = world.stats.maxHealth
+    shield.current = world.stats.maxShield
+    stamina.current = world.stats.maxStamina
     ammoArr.current = WEAPONS.map((w) => w.magazine)
-    reserveArr.current = WEAPONS.map((w) => w.reserve)
-    weaponIdx.current = 0
+    reserveArr.current = WEAPONS.map((w) => Math.round(w.reserve * world.stats.ammoMod))
+    weaponIdx.current = world.stats.startWeapon
+    gadgetCharges.current = GADGETS.map((g) => g.charges)
+    gadgetIdx.current = 0
     lastDamagePulse.current = p.damagePulse
     world.playerPos.y = 0
     pushWeaponHud()
@@ -90,6 +102,7 @@ export default function Player() {
     if (phase !== 'playing') return
     const dt = Math.min(rawDt, 0.05)
     const settings = useSettingsStore.getState()
+    input.pollGamepad(18)
 
     // ---------- mouse look ----------
     const md = input.consumeMouse()
@@ -122,11 +135,11 @@ export default function Player() {
 
     const wantSprint =
       input.isDown(...KEYS.sprint) && moving && moveZ > 0 && !crouch && stamina.current > PLAYER.staminaSprintThreshold
-    const speed = crouch
+    const speed = (crouch
       ? PLAYER.crouchSpeed
       : wantSprint
         ? PLAYER.sprintSpeed
-        : PLAYER.walkSpeed
+        : PLAYER.walkSpeed) * world.stats.speedMod
 
     // smooth horizontal velocity toward wish
     const targetVX = wish.x * speed
@@ -159,7 +172,7 @@ export default function Player() {
 
     // ---------- stamina ----------
     if (wantSprint) stamina.current = Math.max(0, stamina.current - PLAYER.staminaDrain * dt)
-    else stamina.current = Math.min(PLAYER.maxStamina, stamina.current + PLAYER.staminaRegen * dt)
+    else stamina.current = Math.min(world.stats.maxStamina, stamina.current + PLAYER.staminaRegen * dt)
 
     // ---------- damage bookkeeping / shield regen ----------
     const dmgPulse = usePlayerStore.getState().damagePulse
@@ -167,14 +180,18 @@ export default function Player() {
       lastDamagePulse.current = dmgPulse
       sinceDamage.current = 0
       world.shake = Math.min(1.2, world.shake + settings.input.cameraShake * 0.7)
+      if (settings.input.rumble) input.rumble(140, 0.7)
       // pull authoritative values that combatSystem wrote
       const ps = usePlayerStore.getState()
       health.current = ps.health
       shield.current = ps.shield
     }
     sinceDamage.current += dt
-    if (sinceDamage.current > PLAYER.shieldRegenDelay && shield.current < PLAYER.maxShield) {
-      shield.current = Math.min(PLAYER.maxShield, shield.current + PLAYER.shieldRegenRate * dt)
+    if (sinceDamage.current > PLAYER.shieldRegenDelay && shield.current < world.stats.maxShield) {
+      shield.current = Math.min(
+        world.stats.maxShield,
+        shield.current + PLAYER.shieldRegenRate * world.stats.shieldRegenMod * dt,
+      )
     }
 
     // ---------- death ----------
@@ -223,18 +240,40 @@ export default function Player() {
       scanCd.current = Math.max(0, scanCd.current - dt)
     }
 
+    // ---------- gadget (throw / toggle) ----------
+    handleGadget(dt)
+
     // ---------- interaction / hacking ----------
     handleInteraction(dt)
 
     // ---------- apply transforms ----------
     if (group.current) {
-      const bob = moving ? Math.sin(performance.now() * 0.012) * 0.03 : 0
       group.current.position.set(
         world.playerPos.x,
-        world.playerPos.y + (crouch ? -0.3 : 0) + bob,
+        world.playerPos.y + (crouch ? -0.35 : 0),
         world.playerPos.z,
       )
       group.current.rotation.y = world.playerYaw
+    }
+
+    // ---------- drive humanoid animation ----------
+    {
+      const spd = Math.hypot(vel.current.x, vel.current.z)
+      const d = driver.current
+      d.speed = Math.min(1, spd / (PLAYER.sprintSpeed * world.stats.speedMod))
+      d.aiming = input.rightDown
+      d.hitPulse = lastDamagePulse.current
+      d.state = !world.playerAlive
+        ? 'dead'
+        : hackingNow.current
+          ? 'hack'
+          : input.rightDown
+            ? 'aim'
+            : wantSprint
+              ? 'run'
+              : spd > 0.4
+                ? 'walk'
+                : 'idle'
     }
     if (muzzle.current) {
       const mat = muzzle.current.material as THREE.MeshBasicMaterial
@@ -261,6 +300,10 @@ export default function Player() {
         aiming: input.rightDown,
         scanActive: scanTime.current > 0,
         scanCooldown: scanTime.current > 0 ? 0 : 1 - scanCd.current / SCAN.cooldown,
+        gadgetName: GADGETS[gadgetIdx.current].name,
+        gadgetType: GADGETS[gadgetIdx.current].type,
+        gadgetCharges: gadgetCharges.current[gadgetIdx.current],
+        gadgetReady: gadgetCd.current <= 0 && gadgetCharges.current[gadgetIdx.current] > 0,
         detection: det,
         alerted: det > 0.6 || useMissionStore.getState().alarm,
       })
@@ -285,6 +328,7 @@ export default function Player() {
     if (input.isDown(...KEYS.weapon1)) next = 0
     else if (input.isDown(...KEYS.weapon2)) next = 1
     else if (input.isDown(...KEYS.weapon3)) next = 2
+    else if (input.isDown(...KEYS.weapon4)) next = 3
 
     const cyc = input.isDown(...KEYS.cycleWeapon)
     if (cyc && !switchHeld.current) next = (weaponIdx.current + 1) % WEAPONS.length
@@ -305,6 +349,7 @@ export default function Player() {
 
   // Mild aim assist: nudge the shot toward the enemy nearest the crosshair.
   function aimAssist(eye: THREE.Vector3, dir: THREE.Vector3, alive: typeof world.enemies) {
+    if (!useSettingsStore.getState().input.aimAssist) return
     const maxAngle = world.aiming ? 0.14 : 0.06
     const blend = world.aiming ? 0.85 : 0.4
     let bestDot = Math.cos(maxAngle)
@@ -390,6 +435,40 @@ export default function Player() {
     reserveArr.current[i] -= take
   }
 
+  function handleGadget(dt: number) {
+    gadgetCd.current = Math.max(0, gadgetCd.current - dt)
+
+    // toggle gadget type
+    const f = input.isDown(...KEYS.gadgetToggle)
+    if (f && !fHeld.current) {
+      gadgetIdx.current = (gadgetIdx.current + 1) % GADGETS.length
+      audio.play('uiClick')
+    }
+    fHeld.current = f
+
+    // throw
+    const g = input.isDown(...KEYS.grenade)
+    if (g && !gHeld.current && gadgetCd.current <= 0 && gadgetCharges.current[gadgetIdx.current] > 0) {
+      const gad = GADGETS[gadgetIdx.current]
+      const dir = new THREE.Vector3(
+        Math.sin(world.camYaw) * Math.cos(world.camPitch),
+        Math.sin(world.camPitch),
+        Math.cos(world.camYaw) * Math.cos(world.camPitch),
+      ).normalize()
+      const from: [number, number, number] = [
+        world.playerPos.x + dir.x * 0.6,
+        world.playerPos.y + 1.4,
+        world.playerPos.z + dir.z * 0.6,
+      ]
+      const vel: [number, number, number] = [dir.x * 14, 5.5 + dir.y * 8, dir.z * 14]
+      world.throwGadget({ type: gad.type, from, vel, color: gad.color })
+      gadgetCharges.current[gadgetIdx.current] -= 1
+      gadgetCd.current = 1.0
+      audio.play('hackTick')
+    }
+    gHeld.current = g
+  }
+
   function activateScan() {
     scanTime.current = SCAN.duration
     audio.play('scan')
@@ -411,11 +490,13 @@ export default function Player() {
     }
 
     if (!best) {
+      hackingNow.current = false
       if (store.prompt.visible) store.clearPrompt()
       return
     }
 
     const holding = input.isDown(...KEYS.interact)
+    hackingNow.current = holding
     if (holding) {
       best.progress = Math.min(1, best.progress + dt / best.duration)
       hackTick.current += dt
@@ -439,34 +520,19 @@ export default function Player() {
     })
   }
 
+  const character = characterById(useGameStore.getState().selectedCharacterId)
+
   return (
     <group ref={group}>
-      {/* body */}
-      <mesh position={[0, 0.95, 0]} castShadow>
-        <capsuleGeometry args={[0.35, 1.0, 6, 12]} />
-        <meshStandardMaterial color="#0e1830" roughness={0.5} metalness={0.5} />
-      </mesh>
-      {/* head */}
-      <mesh position={[0, 1.7, 0]}>
-        <sphereGeometry args={[0.24, 16, 16]} />
-        <meshStandardMaterial color="#0a0f1e" roughness={0.3} metalness={0.6} />
-      </mesh>
-      {/* visor + chest accents (emissive, faces +Z) */}
-      <mesh position={[0, 1.72, 0.2]}>
-        <boxGeometry args={[0.3, 0.08, 0.06]} />
-        <meshBasicMaterial color="#00e5ff" toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 1.05, 0.28]}>
-        <boxGeometry args={[0.18, 0.5, 0.04]} />
-        <meshBasicMaterial color="#ff2d95" toneMapped={false} />
-      </mesh>
-      {/* weapon */}
-      <mesh position={[0.32, 1.05, 0.42]}>
-        <boxGeometry args={[0.12, 0.14, 0.5]} />
-        <meshStandardMaterial color="#05070d" roughness={0.4} metalness={0.7} emissive="#00202a" emissiveIntensity={0.6} />
-      </mesh>
-      {/* muzzle flash */}
-      <mesh ref={muzzle} position={[0.32, 1.05, 0.75]} visible={false}>
+      <Humanoid
+        colorPrimary={character.colorPrimary}
+        colorSecondary={character.colorSecondary}
+        skin={character.skin}
+        driver={driver}
+        weapon
+      />
+      {/* muzzle flash (near the right-hand weapon, character faces +Z) */}
+      <mesh ref={muzzle} position={[-0.34, 1.05, 0.78]} visible={false}>
         <sphereGeometry args={[0.16, 8, 8]} />
         <meshBasicMaterial color="#ffe08a" toneMapped={false} transparent opacity={0} />
       </mesh>

@@ -11,4 +11,17 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          rapier: ['@react-three/rapier', '@dimforge/rapier3d-compat'],
+          postfx: ['@react-three/postprocessing', 'postprocessing'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
+  },
 })

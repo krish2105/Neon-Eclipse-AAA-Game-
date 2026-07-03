@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Play, RotateCcw, Settings as SettingsIcon, Home } from 'lucide-react'
+import { Play, RotateCcw, Settings as SettingsIcon, Home, Camera } from 'lucide-react'
 import { useGameStore } from '../../../systems/gameStore'
 import { useMissionStore } from '../../../systems/missionStore'
 import { input } from '../../../systems/inputSystem'
@@ -10,6 +10,7 @@ export default function PauseMenu() {
   const resume = useGameStore((s) => s.resume)
   const beginLoading = useGameStore((s) => s.beginLoading)
   const toMenu = useGameStore((s) => s.toMenu)
+  const enterPhoto = useGameStore((s) => s.enterPhoto)
   const [showSettings, setShowSettings] = useState(false)
 
   const doResume = () => {
@@ -44,6 +45,9 @@ export default function PauseMenu() {
             </button>
             <button className="neon-btn flex items-center gap-3" onClick={restart}>
               <RotateCcw size={18} /> Restart Checkpoint
+            </button>
+            <button className="neon-btn flex items-center gap-3" onClick={() => { audio.play('uiClick'); enterPhoto() }}>
+              <Camera size={18} /> Photo Mode
             </button>
             <button className="neon-btn flex items-center gap-3" onClick={() => { audio.play('uiClick'); setShowSettings(true) }}>
               <SettingsIcon size={18} /> Settings

@@ -66,8 +66,25 @@ export const VOLT_SHOTGUN: WeaponDef = {
   color: '#ffb43d',
 }
 
-// Ordered loadout — index maps to number keys 1..3.
-export const WEAPONS: WeaponDef[] = [PULSE_PISTOL, RIFT_SMG, VOLT_SHOTGUN]
+export const LONGSHOT_DMR: WeaponDef = {
+  id: 'longshot-dmr',
+  name: 'LR-4 "Longshot" Marksman',
+  short: 'Longshot',
+  damage: 78,
+  headshotBonus: true,
+  magazine: 8,
+  reserve: 48,
+  fireRate: 1.9,
+  reloadTime: 1.8,
+  spread: 0.004,
+  range: 90,
+  automatic: false,
+  pellets: 1,
+  color: '#ffb43d',
+}
+
+// Ordered loadout — index maps to number keys 1..4.
+export const WEAPONS: WeaponDef[] = [PULSE_PISTOL, RIFT_SMG, VOLT_SHOTGUN, LONGSHOT_DMR]
 
 export const WEAPONS_BY_ID: Record<string, WeaponDef> = Object.fromEntries(
   WEAPONS.map((w) => [w.id, w]),

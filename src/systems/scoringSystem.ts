@@ -10,7 +10,7 @@ export interface ScoreResult {
 }
 
 // Simple, legible scoring. Rewards speed, stealth and survival.
-export function computeScore(stats: MissionStats, finalHealth: number): ScoreResult {
+export function computeScore(stats: MissionStats, finalHealth: number, scoreMultiplier = 1): ScoreResult {
   const timeSeconds = Math.max(0, (stats.endTime - stats.startTime) / 1000)
 
   // Time: 400 pts if under 4 min, decays to 0 by 12 min.
@@ -22,12 +22,13 @@ export function computeScore(stats: MissionStats, finalHealth: number): ScoreRes
   // Hacking completeness: 100 pts (4 core hacks: door + 2 cams + vault).
   const hackPoints = Math.min(100, stats.hacksCompleted * 25)
 
-  const score = timePoints + stealthPoints + healthPoints + hackPoints
+  const base = timePoints + stealthPoints + healthPoints + hackPoints
+  const score = Math.round(base * scoreMultiplier)
 
   let grade: Grade = 'C'
-  if (score >= 850 && stats.timesDetected <= 1 && finalHealth >= 60) grade = 'S'
-  else if (score >= 680) grade = 'A'
-  else if (score >= 480) grade = 'B'
+  if (base >= 850 && stats.timesDetected <= 1 && finalHealth >= 60) grade = 'S'
+  else if (base >= 680) grade = 'A'
+  else if (base >= 480) grade = 'B'
 
   return {
     grade,

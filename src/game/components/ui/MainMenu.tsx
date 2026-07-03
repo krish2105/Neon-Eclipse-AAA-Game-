@@ -8,6 +8,7 @@ import SettingsMenu from './SettingsMenu'
 
 export default function MainMenu() {
   const beginLoading = useGameStore((s) => s.beginLoading)
+  const goHub = useGameStore((s) => s.goHub)
   const menuScreen = useGameStore((s) => s.menuScreen)
   const setMenuScreen = useGameStore((s) => s.setMenuScreen)
 
@@ -25,6 +26,12 @@ export default function MainMenu() {
     audio.unlock()
     click()
     beginLoading(checkpointId)
+  }
+
+  const newMission = () => {
+    audio.unlock()
+    click()
+    goHub()
   }
 
   return (
@@ -46,7 +53,7 @@ export default function MainMenu() {
           </p>
 
           <div className="mt-10 flex flex-col gap-3">
-            <button className="neon-btn neon-btn-primary flex items-center gap-3 text-lg" onMouseEnter={click} onClick={() => start('start')}>
+            <button className="neon-btn neon-btn-primary flex items-center gap-3 text-lg" onMouseEnter={click} onClick={newMission}>
               <Play size={20} /> Start Mission
             </button>
             {save && (

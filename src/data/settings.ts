@@ -1,9 +1,11 @@
 import type { GraphicsPreset } from '../game/constants'
+import type { DifficultyId } from './difficulty'
 
 export interface GraphicsSettings {
   preset: GraphicsPreset
   resolutionScale: 0.5 | 0.75 | 1
   bloom: boolean
+  ssao: boolean
   shadows: 'off' | 'low' | 'medium'
 }
 
@@ -18,19 +20,24 @@ export interface InputSettings {
   sensitivity: number // 0.1..3
   invertY: boolean
   cameraShake: number // 0..1
+  fov: number // 55..90
+  aimAssist: boolean
+  rumble: boolean
 }
 
 export interface Settings {
   graphics: GraphicsSettings
   audio: AudioSettings
   input: InputSettings
+  difficulty: DifficultyId
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   graphics: {
     preset: 'medium',
     resolutionScale: 1,
-    bloom: false,
+    bloom: true,
+    ssao: false,
     shadows: 'low',
   },
   audio: {
@@ -43,7 +50,11 @@ export const DEFAULT_SETTINGS: Settings = {
     sensitivity: 1,
     invertY: false,
     cameraShake: 0.6,
+    fov: 62,
+    aimAssist: true,
+    rumble: true,
   },
+  difficulty: 'agent',
 }
 
 // Derived per-preset quality knobs used by the renderer/level.

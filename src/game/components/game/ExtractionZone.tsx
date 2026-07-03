@@ -9,6 +9,8 @@ import { usePlayerStore } from '../../../systems/playerStore'
 import { audio } from '../../../systems/audioManager'
 import { computeScore } from '../../../systems/scoringSystem'
 import { saveBestScore, clearCheckpoint } from '../../../systems/saveSystem'
+import { useSettingsStore } from '../../../systems/settingsStore'
+import { difficultyById } from '../../../data/difficulty'
 import { EXTRACTION_POS, EXTRACTION_RADIUS } from '../../../data/missionData'
 
 // The final extraction pad. Only "armed" after lockdown (objective >= 6).
@@ -49,7 +51,8 @@ export default function ExtractionZone() {
     const health = usePlayerStore.getState().health
     const m = useMissionStore.getState()
     m.finalize(performance.now(), health)
-    const result = computeScore(useMissionStore.getState().stats, health)
+    const mult = difficultyById(useSettingsStore.getState().difficulty).scoreMultiplier
+    const result = computeScore(useMissionStore.getState().stats, health, mult)
     saveBestScore({ grade: result.grade, score: result.score, timeSeconds: result.timeSeconds })
     clearCheckpoint()
     audio.stopAlarm()

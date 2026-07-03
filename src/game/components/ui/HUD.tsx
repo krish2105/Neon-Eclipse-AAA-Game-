@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Heart, Shield, Zap, Crosshair, ScanEye, AlertTriangle } from 'lucide-react'
+import { Heart, Shield, Zap, Crosshair, ScanEye, AlertTriangle, Bomb, Gamepad2 } from 'lucide-react'
 import { usePlayerStore } from '../../../systems/playerStore'
 import { useMissionStore } from '../../../systems/missionStore'
 import { input } from '../../../systems/inputSystem'
@@ -16,6 +16,8 @@ export default function HUD() {
       <AmmoReadout />
       <WeaponSelector />
       <ScanStatus />
+      <GadgetStatus />
+      <GamepadGlyph />
       <MissionTimer />
       <AlarmBanner />
       <PointerLockHint />
@@ -147,6 +149,39 @@ function ScanStatus() {
           {scanActive ? 'SCANNING' : ready ? 'READY' : `CHARGING ${Math.round(scanCooldown * 100)}%`}
         </p>
       </div>
+    </div>
+  )
+}
+
+function GadgetStatus() {
+  const name = usePlayerStore((s) => s.gadgetName)
+  const charges = usePlayerStore((s) => s.gadgetCharges)
+  const ready = usePlayerStore((s) => s.gadgetReady)
+  const type = usePlayerStore((s) => s.gadgetType)
+  const color = type === 'emp' ? '#b16bff' : '#00e5ff'
+  return (
+    <div className="absolute bottom-24 left-8 hud-panel flex items-center gap-3 px-4 py-2.5">
+      <Bomb size={20} style={{ color: ready ? color : '#8aa' }} className={ready ? '' : 'opacity-50'} />
+      <div>
+        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-cyan-100/50">Gadget [G] · [F] swap</p>
+        <p className="font-display text-sm" style={{ color }}>
+          {name} <span className="text-cyan-100/50">×{charges}</span>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function GamepadGlyph() {
+  const [connected, setConnected] = useState(false)
+  useEffect(() => {
+    const id = window.setInterval(() => setConnected(input.gamepadConnected), 500)
+    return () => window.clearInterval(id)
+  }, [])
+  if (!connected) return null
+  return (
+    <div className="absolute bottom-24 left-1/2 -translate-x-1/2">
+      <Gamepad2 size={18} className="text-neon-green" />
     </div>
   )
 }

@@ -17,6 +17,9 @@ export const KEYS = {
   weapon1: ['Digit1'],
   weapon2: ['Digit2'],
   weapon3: ['Digit3'],
+  weapon4: ['Digit4'],
+  grenade: ['KeyG'],
+  gadgetToggle: ['KeyF'],
 }
 
 export interface ControlHint {
@@ -36,6 +39,8 @@ export const CONTROL_HINTS: ControlHint[] = [
   { keys: '1 2 3 / Wheel / Y', action: 'Switch Weapon' },
   { keys: 'E', action: 'Interact / Hack (hold)' },
   { keys: 'Q', action: 'Cyber Scan' },
+  { keys: 'G / F', action: 'Throw Gadget / Swap' },
   { keys: 'Tab', action: 'Objectives' },
   { keys: 'Esc', action: 'Pause' },
+  { keys: 'Gamepad', action: 'Fully supported' },
 ]

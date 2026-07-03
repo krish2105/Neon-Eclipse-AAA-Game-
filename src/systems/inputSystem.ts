@@ -8,13 +8,26 @@ export interface MouseDelta {
 
 class InputSystem {
   private keys = new Set<string>()
+  private padKeys = new Set<string>()
   mouse: MouseDelta = { x: 0, y: 0 }
   wheel = 0
-  leftDown = false
-  rightDown = false
+  private _mouseLeft = false
+  private _mouseRight = false
+  private _padLeft = false
+  private _padRight = false
   pointerLocked = false
+  gamepadConnected = false
+  private prevStart = false
   private attached = false
   onPause: (() => void) | null = null
+
+  // fire / aim are merged mouse + gamepad triggers
+  get leftDown(): boolean {
+    return this._mouseLeft || this._padLeft
+  }
+  get rightDown(): boolean {
+    return this._mouseRight || this._padRight
+  }
 
   private handleKeyDown = (e: KeyboardEvent) => {
     if (e.code === 'Escape') {
@@ -36,12 +49,12 @@ class InputSystem {
   }
   private handleMouseDown = (e: MouseEvent) => {
     if (!this.pointerLocked) return
-    if (e.button === 0) this.leftDown = true
-    if (e.button === 2) this.rightDown = true
+    if (e.button === 0) this._mouseLeft = true
+    if (e.button === 2) this._mouseRight = true
   }
   private handleMouseUp = (e: MouseEvent) => {
-    if (e.button === 0) this.leftDown = false
-    if (e.button === 2) this.rightDown = false
+    if (e.button === 0) this._mouseLeft = false
+    if (e.button === 2) this._mouseRight = false
   }
   private handleWheel = (e: WheelEvent) => {
     if (!this.pointerLocked) return
@@ -52,8 +65,8 @@ class InputSystem {
   private handleLockChange = () => {
     this.pointerLocked = document.pointerLockElement !== null
     if (!this.pointerLocked) {
-      this.leftDown = false
-      this.rightDown = false
+      this._mouseLeft = false
+      this._mouseRight = false
       this.keys.clear()
     }
   }
@@ -84,7 +97,76 @@ class InputSystem {
   }
 
   isDown(...codes: string[]): boolean {
-    return codes.some((c) => this.keys.has(c))
+    return codes.some((c) => this.keys.has(c) || this.padKeys.has(c))
+  }
+
+  // Poll the first connected gamepad each frame and fold its state into the
+  // same key/trigger surface the frame loop already reads. lookScale converts
+  // stick deflection into mouse-equivalent look delta.
+  pollGamepad(lookScale: number): void {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []
+    let gp: Gamepad | null = null
+    for (const p of pads) { if (p) { gp = p; break } }
+    this.gamepadConnected = !!gp
+    this.padKeys.clear()
+    this._padLeft = false
+    this._padRight = false
+    if (!gp) return
+
+    const dz = (v: number) => (Math.abs(v) < 0.14 ? 0 : v)
+    const a = gp.axes
+    const b = gp.buttons
+    const press = (i: number, code: string) => { if (b[i]?.pressed) this.padKeys.add(code) }
+
+    // left stick -> movement
+    const lx = dz(a[0] ?? 0)
+    const ly = dz(a[1] ?? 0)
+    if (ly < -0.35) this.padKeys.add('KeyW')
+    if (ly > 0.35) this.padKeys.add('KeyS')
+    if (lx < -0.35) this.padKeys.add('KeyA')
+    if (lx > 0.35) this.padKeys.add('KeyD')
+
+    // right stick -> look
+    const rx = dz(a[2] ?? 0)
+    const ry = dz(a[3] ?? 0)
+    this.mouse.x += rx * Math.abs(rx) * lookScale
+    this.mouse.y += ry * Math.abs(ry) * lookScale
+
+    // triggers
+    if ((b[7]?.value ?? 0) > 0.4) this._padLeft = true // RT fire
+    if ((b[6]?.value ?? 0) > 0.4) this._padRight = true // LT aim
+
+    press(0, 'Space')        // A jump
+    press(1, 'ControlLeft')  // B crouch
+    press(2, 'KeyE')         // X interact/hack
+    press(3, 'KeyY')         // Y cycle weapon
+    press(4, 'KeyQ')         // LB scan
+    press(5, 'KeyG')         // RB grenade
+    press(10, 'ShiftLeft')   // L3 sprint
+    press(11, 'KeyR')        // R3 reload
+    // d-pad -> direct weapon slots
+    press(12, 'Digit1')
+    press(15, 'Digit2')
+    press(13, 'Digit3')
+    press(14, 'Digit4')
+
+    // Start -> pause (rising edge)
+    const start = !!b[9]?.pressed
+    if (start && !this.prevStart) this.onPause?.()
+    this.prevStart = start
+  }
+
+  rumble(duration: number, strength: number): void {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []
+    for (const p of pads) {
+      const act = (p as any)?.vibrationActuator
+      if (act?.playEffect) {
+        try {
+          act.playEffect('dual-rumble', { duration, strongMagnitude: strength, weakMagnitude: strength * 0.6 })
+        } catch { /* unsupported */ }
+        return
+      }
+    }
   }
   // Consume accumulated mouse delta since last poll.
   consumeMouse(): MouseDelta {

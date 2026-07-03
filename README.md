@@ -2,18 +2,13 @@
 
 > An original AAA-style cyberpunk **action-stealth** vertical slice that runs entirely in the browser — built with React Three Fiber + Three.js. No backend, no paid assets, no engine install. `npm install && npm run dev`.
 
-![Neon Eclipse — District Zero](docs/screenshot-placeholder.png)
-<!-- Replace docs/screenshot-placeholder.png with a real capture of the alley start. -->
+[![Play on GitHub Pages](https://img.shields.io/badge/Play%20Now-GitHub%20Pages-00e5ff?style=for-the-badge&logo=github)](https://krish2105.github.io/Neon-Eclipse-AAA-Game-/)
+[![Play on Vercel](https://img.shields.io/badge/Play%20Now-Vercel-black?style=for-the-badge&logo=vercel)](https://neon-eclipse-aaa-game.vercel.app/)
 
-# Neon Eclipse: District Zero
+## Live demo
 
-[![Live Demo](https://img.shields.io/badge/Play%20Now-Vercel-black?style=for-the-badge&logo=vercel)](https://neon-eclipse-aaa-game.vercel.app/)
-
-A AAA-inspired cyberpunk stealth action browser game built with React Three Fiber, Three.js, TypeScript, Vite, Zustand, and procedural Web Audio.
-
-## Live Demo
-
-Play here: https://neon-eclipse-aaa-game.vercel.app/_
+- **GitHub Pages:** https://krish2105.github.io/Neon-Eclipse-AAA-Game-/
+- **Vercel:** https://neon-eclipse-aaa-game.vercel.app/
 
 ---
 
@@ -25,15 +20,23 @@ Everything — story, branding, level, enemies, weapon, UI, and audio — is **1
 
 ## Features
 
-- **Third-person shooter-stealth controller** — WASD + mouse-look, sprint, crouch, jump, pointer-lock camera with shoulder aim.
-- **Hitscan combat** — pulse pistol with ammo, reload, muzzle flash, hit sparks, and screen-shake feedback.
-- **Enemy AI** — patrol → detect (FOV + line-of-sight) → alert → chase → attack → search-last-known → return. Patrol Guards and a post-alarm **Elite Vanguard**.
+- **Playable character roster** — pick from 4 original operatives incl. a pure **human** hero (Kael Rivera), plus Specter/Havoc/Nyx, each with perk mods and a live 3D preview. All characters and enemies use an original **procedural articulated humanoid** with code-driven walk/run/aim/hack/death animation.
+- **Third-person shooter-stealth controller** — WASD + full 360° mouse-look, sprint, crouch, jump, pointer-lock shoulder cam, FOV slider.
+- **Weapon loadout** — 4 distinct weapons (Ghostline pistol, Rift SMG, Volt shotgun, Longshot DMR) with per-weapon ammo, auto/semi fire, shotgun pellets, reload, and instant switching (1–4 / wheel / Y). Optional **aim assist**.
+- **Throwable gadgets** — **Echo Lure** (distraction that pulls guards) and **Arc EMP** (stuns hostiles in a radius); throw **G**, swap **F**.
+- **Enemy AI** — patrol → detect (FOV + LOS) → alert → chase → **flank & strafe** → attack → search → return, with squad spread. Patrol Guards + a post-alarm **Elite Vanguard**.
 - **Stealth systems** — distance/FOV detection meter, crouch to reduce visibility, gunfire noise that pulls patrols.
-- **Hacking** — hold-**E** to slice a security door, two cameras, and the vault core, each with a live progress UI.
-- **Cyber Scan (Q)** — highlights enemies and hackable devices through walls on a cooldown.
-- **Mission director** — 7-step objective chain, alarm lockdown phase, extraction, and a graded score screen (S/A/B/C).
-- **Full front-end** — main menu, loading/briefing, HUD, pause, settings, objective log, game over, mission complete.
-- **Performance presets** (Low/Medium/High) + resolution scale + shadow/camera options, all persisted to LocalStorage.
+- **Hacking + Cyber Scan** — hold-**E** to slice door/cameras/vault; **Q** highlights enemies and devices through walls.
+- **Two districts + mission hub** — a Director-style mission select: *Blackout Protocol* (infiltration) and *Redline Cascade* (a combat-forward assault remix), each with its own palette and enemy loadout.
+- **Difficulty modes** — Recruit / Agent / Veteran / Legend, scaling damage, health, detection, ammo and score.
+- **Gamepad support** — full controller mapping (sticks, triggers, face/shoulder buttons, D-pad weapons) + rumble.
+- **Rapier physics (hybrid)** — kinematic player movement plus Rapier-driven **debris bursts** on kills (Medium/High), isolated so it can never crash the core game.
+- **Post-processing** — real **Bloom**, optional **SSAO** (High), vignette + chromatic aberration; zero-cost on Low.
+- **Photo Mode** — free-orbit camera, FOV/zoom controls, and PNG capture.
+- **Shareable run summary** — mission-complete generates a downloadable neon score card + copies a recap.
+- **Mission director** — 7-step objective chain, alarm lockdown, extraction, graded score screen (S/A/B/C × difficulty).
+- **Full front-end** — main menu, mission hub, character select, loading/briefing, HUD, pause, settings, objective log, game over, mission complete.
+- **Performance presets** (Low/Medium/High) + resolution scale + shadow/camera options + accessibility toggles, all persisted to LocalStorage.
 - **Checkpoints** — progress and best score saved to LocalStorage; Continue and Restart-Checkpoint supported.
 - **Procedural audio** — every SFX is synthesized with the Web Audio API, so nothing can fail to load.
 
@@ -62,10 +65,14 @@ Everything — story, branding, level, enemies, weapon, UI, and audio — is **1
 | **Ctrl / C** | Crouch (reduces detection) |
 | **Space** | Jump |
 | **R** | Reload |
+| **1–4 / Wheel / Y** | Switch weapon |
+| **G / F** | Throw gadget / swap gadget |
 | **E** (hold) | Interact / Hack |
 | **Q** | Cyber Scan |
 | **Tab** (hold) | Full objective log |
-| **Esc** | Pause |
+| **Esc** | Pause (→ Photo Mode from here) |
+
+**Gamepad:** left stick move, right stick look, RT fire, LT aim, A jump, B crouch, X hack, Y weapon, LB scan, RB gadget, D-pad weapon slots, Start pause.
 
 Click the game canvas once to capture the mouse (pointer lock). Press **Esc** to release and pause.
 
