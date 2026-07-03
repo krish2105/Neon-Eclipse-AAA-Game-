@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useGameStore } from '../../../systems/gameStore'
 import { OBJECTIVES, checkpointById } from '../../../data/missionData'
 import { districtById } from '../../../data/districts'
+import { setupSession } from '../../../systems/sessionSetup'
 
 const TIPS = [
   'Hold E to hack. Stay near the device — moving away pauses the slice.',
@@ -24,6 +25,9 @@ export default function LoadingScreen() {
   const objective = OBJECTIVES[Math.min(cp.objectiveIndex, OBJECTIVES.length - 1)]
 
   useEffect(() => {
+    // Seed the session BEFORE the game canvas mounts (see systems/sessionSetup).
+    setupSession()
+
     const start = performance.now()
     const duration = 2600
     let raf = 0
